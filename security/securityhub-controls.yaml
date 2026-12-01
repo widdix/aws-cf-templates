@@ -141,21 +141,23 @@ Resources:
               throw new Error(`unsupported RequestType: ${event.RequestType}`);
             }
           }
-          exports.handler = function(event, context) {
+          exports.handler = async function(event, context) {
             console.log(`Invoke: ${JSON.stringify(event)}`);
-            process(event)
-              .then(() => {
-                response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
-              })
-              .catch((err) => {
+            async function done(err) {
+              if (err) {
                 console.log(`Error: ${JSON.stringify(err)}`);
-                response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
-              });
+                return response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
+              } else {
+                return response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
+              }
+            }
+            await process(event);
+            await done();
           };
       Handler: 'index.handler'
       MemorySize: 128
       Role: !GetAtt 'LambdaRole.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 60
   LambdaLogGroup:
     Type: 'AWS::Logs::LogGroup'

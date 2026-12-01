@@ -253,18 +253,18 @@ Resources:
       Code:
         ZipFile: |
           const response = require('cfn-response');
-          exports.handler = (event, context, cb) => {
+          exports.handler = async function(event, context) {
             const nodes = parseInt(event.ResourceProperties.NumCacheNodes, 10);
             const azs = event.ResourceProperties.AvailabilityZones.split(',');
             const preferredAZs = Array(nodes).fill('').map((v, i) => azs[i % azs.length]);
-            response.send(event, context, response.SUCCESS, {
+            await response.send(event, context, response.SUCCESS, {
               PreferredAvailabilityZones: preferredAZs.join(',')
             }, event.LogicalResourceId);
           };
       Handler: 'index.handler'
       MemorySize: 128
       Role: !GetAtt 'CustomResourceLambdaRole.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 60
   CustomResourceLambdaLogGroup:
     Type: 'AWS::Logs::LogGroup'
