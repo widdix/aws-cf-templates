@@ -1187,7 +1187,7 @@ Resources:
           const autoscaling = new AutoScalingClient({apiVersion: '2011-01-01'});
           const sp = process.env.SCALING_POLICY_NAME;
           exports.handler = async function(event) {
-            console.log(`Invoke: ${!JSON.stringify(event)}`);
+            console.log(`Invoke: ${JSON.stringify(event)}`);
             const res = await autoscaling.send(new ExecutePolicyCommand({PolicyName: sp, HonorCooldown: false, MetricValue: -1.0, BreachThreshold: -1.0}));
             console.log('Executed scaling policy', res);
           }

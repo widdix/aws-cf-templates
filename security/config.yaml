@@ -216,24 +216,28 @@ Resources:
             console.log(`Invoke: ${JSON.stringify(event)}`);
             async function done(err) {
               if (err) {
-                console.log(`Error: ${JSON.stringify(err)}`);
+                console.log(err);
                 return response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
               } else {
                 return response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
               }
             }
-            if (event.RequestType === 'Delete') {
-              await config.send(new DeleteRetentionConfigurationCommand({
-                RetentionConfigurationName: 'default'
-              }));
-              await done();
-            } else if (event.RequestType === 'Create' || event.RequestType === 'Update') {
-              await config.send(new PutRetentionConfigurationCommand({
-                RetentionPeriodInDays: parseInt(event.ResourceProperties.RetentionPeriodInDays, 10),
-              }));
-              await done();
-            } else {
-              throw new Error(`unsupported RequestType: ${event.RequestType}`);
+            try {
+              if (event.RequestType === 'Delete') {
+                await config.send(new DeleteRetentionConfigurationCommand({
+                  RetentionConfigurationName: 'default'
+                }));
+                await done();
+              } else if (event.RequestType === 'Create' || event.RequestType === 'Update') {
+                await config.send(new PutRetentionConfigurationCommand({
+                  RetentionPeriodInDays: parseInt(event.ResourceProperties.RetentionPeriodInDays, 10),
+                }));
+                await done();
+              } else {
+                throw new Error(`unsupported RequestType: ${event.RequestType}`);
+              }
+            } catch (err) {
+              await done(err);
             }
           };
       Handler: 'index.handler'

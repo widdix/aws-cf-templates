@@ -145,14 +145,18 @@ Resources:
             console.log(`Invoke: ${JSON.stringify(event)}`);
             async function done(err) {
               if (err) {
-                console.log(`Error: ${JSON.stringify(err)}`);
+                console.log(err);
                 return response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
               } else {
                 return response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
               }
             }
-            await process(event);
-            await done();
+            try {
+              await process(event);
+              await done();
+            } catch (err) {
+              await done(err);
+            }
           };
       Handler: 'index.handler'
       MemorySize: 128

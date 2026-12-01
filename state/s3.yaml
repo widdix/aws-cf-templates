@@ -431,50 +431,54 @@ Resources:
             console.log(`Invoke: ${JSON.stringify(event)}`);
             async function done(err) {
               if (err) {
-                console.log(`Error: ${JSON.stringify(err)}`);
+                console.log(err);
                 return response.send(event, context, response.FAILED, {}, event.ResourceProperties.Bucket);
               } else {
                 return response.send(event, context, response.SUCCESS, {}, event.ResourceProperties.Bucket);
               }
             }
-            if (event.RequestType === 'Delete') {
-              try {
+            try {
+              if (event.RequestType === 'Delete') {
+                try {
+                  const acl = await s3.send(new GetBucketAclCommand({
+                    Bucket: event.ResourceProperties.Bucket
+                  }));
+                  acl.Grants = acl.Grants.filter(grant => !(grant.Permission === 'FULL_CONTROL' && grant.Grantee.Type === 'CanonicalUser' && grant.Grantee.ID === 'c4c1ede66af53448b93c283ce9448c4ba468c9432aa01d700d3878632f77d2d0'));
+                  await s3.send(new PutBucketAclCommand({
+                    Bucket: event.ResourceProperties.Bucket,
+                    AccessControlPolicy: acl
+                  }));
+                  await done();
+                } catch (err) {
+                  if (err.name === 'NoSuchBucket') {
+                    await done();
+                  } else {
+                    throw err;
+                  }
+                }
+              } else if (event.RequestType === 'Update' || event.RequestType === 'Create') {
+                // The only attribute that can change is the Bucket which is used as the physical id. If Bucket changes, a DELETE call is received during CloudFormation's cleanup.
                 const acl = await s3.send(new GetBucketAclCommand({
                   Bucket: event.ResourceProperties.Bucket
                 }));
-                acl.Grants = acl.Grants.filter(grant => !(grant.Permission === 'FULL_CONTROL' && grant.Grantee.Type === 'CanonicalUser' && grant.Grantee.ID === 'c4c1ede66af53448b93c283ce9448c4ba468c9432aa01d700d3878632f77d2d0'));
+                acl.Grants.push({
+                  Grantee: {
+                    DisplayName: 'awslogsdelivery+s3_us-east-1',
+                    ID: 'c4c1ede66af53448b93c283ce9448c4ba468c9432aa01d700d3878632f77d2d0',
+                    Type: 'CanonicalUser'
+                  },
+                  Permission: 'FULL_CONTROL'
+                });
                 await s3.send(new PutBucketAclCommand({
                   Bucket: event.ResourceProperties.Bucket,
                   AccessControlPolicy: acl
                 }));
                 await done();
-              } catch (err) {
-                if (err.name === 'NoSuchBucket') {
-                  await done();
-                } else {
-                  throw err;
-                }
+              } else {
+                throw new Error(`unsupported RequestType: ${event.RequestType}`);
               }
-            } else if (event.RequestType === 'Update' || event.RequestType === 'Create') {
-              // The only attribute that can change is the Bucket which is used as the physical id. If Bucket changes, a DELETE call is received during CloudFormation's cleanup.
-              const acl = await s3.send(new GetBucketAclCommand({
-                Bucket: event.ResourceProperties.Bucket
-              }));
-              acl.Grants.push({
-                Grantee: {
-                  DisplayName: 'awslogsdelivery+s3_us-east-1',
-                  ID: 'c4c1ede66af53448b93c283ce9448c4ba468c9432aa01d700d3878632f77d2d0',
-                  Type: 'CanonicalUser'
-                },
-                Permission: 'FULL_CONTROL'
-              });
-              await s3.send(new PutBucketAclCommand({
-                Bucket: event.ResourceProperties.Bucket,
-                AccessControlPolicy: acl
-              }));
-              await done();
-            } else {
-              throw new Error(`unsupported RequestType: ${event.RequestType}`);
+            } catch (err) {
+              await done(err);
             }
           };
       Handler: 'index.handler'
