@@ -1,5 +1,5 @@
 self-hosted-runner:
   labels:
-    - hyperenv
-    - medium-eu-west-1
-    - medium-us-east-1
+  - hyperenv
+  - medium-eu-west-1
+  - medium-us-east-1
