@@ -212,32 +212,38 @@ Resources:
           const response = require('cfn-response');
           const { ConfigServiceClient, DeleteRetentionConfigurationCommand, PutRetentionConfigurationCommand } = require('@aws-sdk/client-config-service');
           const config = new ConfigServiceClient({apiVersion: '2014-11-12'});
-          exports.handler = (event, context, cb) => {
+          exports.handler = async function(event, context) {
             console.log(`Invoke: ${JSON.stringify(event)}`);
-            function done(err) {
+            async function done(err) {
               if (err) {
-                console.log(`Error: ${JSON.stringify(err)}`);
-                response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
+                console.log(err);
+                return response.send(event, context, response.FAILED, {}, event.LogicalResourceId);
               } else {
-                response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
+                return response.send(event, context, response.SUCCESS, {}, event.LogicalResourceId);
               }
             }
-            if (event.RequestType === 'Delete') {
-              config.send(new DeleteRetentionConfigurationCommand({
-                RetentionConfigurationName: 'default'
-              }), done);
-            } else if (event.RequestType === 'Create' || event.RequestType === 'Update') {
-              config.send(new PutRetentionConfigurationCommand({
-                RetentionPeriodInDays: parseInt(event.ResourceProperties.RetentionPeriodInDays, 10),
-              }), done);
-            } else {
-              cb(new Error(`unsupported RequestType: ${event.RequestType}`));
+            try {
+              if (event.RequestType === 'Delete') {
+                await config.send(new DeleteRetentionConfigurationCommand({
+                  RetentionConfigurationName: 'default'
+                }));
+                await done();
+              } else if (event.RequestType === 'Create' || event.RequestType === 'Update') {
+                await config.send(new PutRetentionConfigurationCommand({
+                  RetentionPeriodInDays: parseInt(event.ResourceProperties.RetentionPeriodInDays, 10),
+                }));
+                await done();
+              } else {
+                throw new Error(`unsupported RequestType: ${event.RequestType}`);
+              }
+            } catch (err) {
+              await done(err);
             }
           };
       Handler: 'index.handler'
       MemorySize: 128
       Role: !GetAtt 'LambdaRole.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 60
   LambdaLogGroup:
     Type: 'AWS::Logs::LogGroup'

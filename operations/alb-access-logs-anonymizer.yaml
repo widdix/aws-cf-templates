@@ -213,7 +213,7 @@ Resources:
               await s3.send(new DeleteObjectCommand(params));
             }
           }
-          exports.handler = async (event) => {
+          exports.handler = async function(event) {
             console.log(JSON.stringify(event));
             for (let record of event.Records) {
               if (record.s3.object.key.endsWith('.anonymized.gz')) {
@@ -226,7 +226,7 @@ Resources:
       Handler: 'index.handler'
       MemorySize: 1024
       Role: !GetAtt 'Role.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 300
   ErrorsTooHighAlarm:
     Condition: HasAlertTopic

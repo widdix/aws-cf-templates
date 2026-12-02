@@ -119,9 +119,9 @@ Parameters:
     Description: 'The priority for the rule. Elastic Load Balancing evaluates rules in priority order, from the lowest value to the highest value. If a request satisfies a rule, Elastic Load Balancing ignores all subsequent rules. A target group can have only one rule with a given priority.'
     Type: Number
     Default: 1
-    ConstraintDescription: 'Must be in the range [1-99999]'
+    ConstraintDescription: 'Must be in the range [1-50000]'
     MinValue: 1
-    MaxValue: 99999
+    MaxValue: 50000
   LoadBalancerHostPattern:
     Description: 'Optional host pattern. Specify LoadBalancerPathPattern and/or LoadBalancerHostPattern.'
     Type: String

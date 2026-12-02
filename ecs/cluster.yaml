@@ -1247,7 +1247,7 @@ Resources:
           const CONTAINER_MAX_MEMORY = ${ContainerMaxMemory};
           const CLUSTER = '${Cluster}';
           const NAMESPACE = '${AWS::StackName}';
-          function list(nextToken) {
+          async function list(nextToken) {
             return ecs.send(new ListContainerInstancesCommand({
               cluster: CLUSTER,
               maxResults: 1,
@@ -1255,13 +1255,13 @@ Resources:
               status: 'ACTIVE'
             }));
           }
-          function describe(containerInstanceArns) {
+          async function describe(containerInstanceArns) {
             return ecs.send(new DescribeContainerInstancesCommand({
               cluster: CLUSTER,
               containerInstances: containerInstanceArns
             }));
           }
-          function compute(totalSchedulableContainers, nextToken) {
+          async function compute(totalSchedulableContainers, nextToken) {
             return list(nextToken)
               .then((list) => {
                 return describe(list.containerInstanceArns)
@@ -1282,31 +1282,27 @@ Resources:
                   });
               });
           }
-          exports.handler = (event, context, cb) => {
+          exports.handler = async function(event) {
             console.log(`Invoke: ${!JSON.stringify(event)}`);
-            compute(0, undefined)
-              .then((schedulableContainers) => {
-                console.log(`schedulableContainers: ${!schedulableContainers}`);
-                return cloudwatch.send(new PutMetricDataCommand({
-                  MetricData: [{
-                    MetricName: 'SchedulableContainers',
-                    Dimensions: [{
-                      Name: 'ClusterName',
-                      Value: CLUSTER
-                    }],
-                    Value: schedulableContainers,
-                    Unit: 'Count'
-                  }],
-                  Namespace: NAMESPACE
-                }));
-              })
-              .then(() => cb())
-              .catch(cb);
+            const schedulableContainers = await compute(0, undefined);
+            console.log(`schedulableContainers: ${!schedulableContainers}`);
+            await cloudwatch.send(new PutMetricDataCommand({
+              MetricData: [{
+                MetricName: 'SchedulableContainers',
+                Dimensions: [{
+                  Name: 'ClusterName',
+                  Value: CLUSTER
+                }],
+                Value: schedulableContainers,
+                Unit: 'Count'
+              }],
+              Namespace: NAMESPACE
+            }));
           };
       Handler: 'index.handler'
       MemorySize: 128
       Role: !GetAtt 'SchedulableContainersLambdaRole.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 60
   SchedulableContainersLogGroup:
     Type: 'AWS::Logs::LogGroup'
@@ -1473,7 +1469,7 @@ Resources:
               LifecycleActionToken: lcaToken
             }));
           }
-          exports.handler = async function(event, context) {
+          exports.handler = async function(event) {
             console.log(`Invoke: ${JSON.stringify(event)}`);
             const body = JSON.parse(event.Records[0].body); // batch size is 1
             if (body.Service === 'AWS Auto Scaling' && body.Event === 'autoscaling:TEST_NOTIFICATION') {
@@ -1504,7 +1500,7 @@ Resources:
       Handler: 'index.handler'
       MemorySize: 128
       Role: !GetAtt 'DrainInstanceLambdaRole.Arn'
-      Runtime: 'nodejs22.x'
+      Runtime: 'nodejs26.x'
       Timeout: 30
       Environment:
         Variables:
