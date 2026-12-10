@@ -7,11 +7,6 @@ Are you in need of a feature or does a bug cause you sleepless nights? Please le
 
 ## Related projects
 
-### widdix CLI
-widdix, a CLI tool to manage Free Templates for AWS CloudFormation.
-
-Learn more: https://github.com/widdix/aws-cf-templates-cli
-
 ### cfn-modules
 Rapid CloudFormation: Modular, production ready, open source.
 
